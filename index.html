@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Cloud</title>
+<style>
+:root{--bg:#f4f8fe;--panel:#fff;--fg:#0f1b2d;--fg2:#5b6b82;--line:#dce6f4;--primary:#2563eb;--onp:#fff;--accent:#1d4ed8;--sel:#deeaff;--danger:#d93025;--tile:#e8effa}
+@media(prefers-color-scheme:dark){:root{--bg:#0c121c;--panel:#121a27;--fg:#e6edf7;--fg2:#93a3ba;--line:#223046;--primary:#4c8dff;--onp:#06142b;--accent:#8db6ff;--sel:#1a2b47;--danger:#ff6b5e;--tile:#1a2536}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--fg)}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer}
+svg{width:22px;height:22px;fill:currentColor;flex:none}
+.hidden,[hidden]{display:none!important}
+.center{min-height:100%;display:grid;place-items:center;padding:16px}
+.box{width:min(380px,100%);display:grid;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:26px}
+.box h1{margin:0;font-size:1.5rem;display:flex;gap:10px;align-items:center;color:var(--accent)}
+.box input{padding:11px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.btn{padding:9px 20px;border-radius:22px;border:1px solid var(--line);font-weight:600}
+.btn.primary{background:var(--primary);color:var(--onp);border-color:var(--primary)}
+.btn:disabled{opacity:.6}
+.mute{color:var(--fg2)}
+
+#app{display:grid;grid-template-columns:240px minmax(0,1fr);grid-template-rows:62px 1fr;height:100%}
+header{grid-column:1/3;display:flex;align-items:center;gap:12px;padding:0 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+.logo{width:208px;display:flex;align-items:center;gap:10px;font-size:1.3rem;font-weight:700;color:var(--accent)}
+.logo svg{width:30px;height:30px;color:var(--primary)}
+#menuBtn{display:none;padding:6px}
+#search{flex:1;max-width:640px;background:var(--bg);border:1px solid var(--line);border-radius:22px;padding:10px 18px;outline:none}
+#search:focus{border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 25%,transparent)}
+.sp{flex:1}
+.ib{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:20px;font-weight:600;font-size:.92rem}
+.ib:hover{background:var(--sel)}
+.ib.danger{color:var(--danger)}
+aside{padding:14px 8px;background:var(--panel);border-right:1px solid var(--line);overflow:auto;display:flex;flex-direction:column}
+.upload{margin:4px 8px 14px;display:flex;gap:8px;align-items:center;justify-content:center;padding:12px 20px;border-radius:26px;background:var(--primary);color:var(--onp);font-weight:700;font-size:1.02rem}
+.upload:hover{filter:brightness(1.07)}
+.nav{display:flex;align-items:center;gap:14px;width:100%;padding:11px 20px;border-radius:0 26px 26px 0;text-align:left}
+.nav:hover{background:var(--bg)}
+.nav.active{background:var(--sel);color:var(--accent);font-weight:700}
+.meter{margin-top:auto;padding:18px 20px 4px;font-size:.8rem;color:var(--fg2)}
+.meter i{display:block;height:6px;border-radius:3px;background:var(--tile);margin-bottom:6px;overflow:hidden}
+.meter b{display:block;height:100%;background:var(--primary);width:0}
+
+main{overflow:auto;padding:0 20px 90px}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;gap:6px;min-height:58px}
+.bar h2{margin:0;font-weight:600;font-size:1.25rem}
+.bar.sel{background:var(--sel);padding:0 12px;border-radius:12px;margin-top:6px}
+.day{margin:18px 0 8px;font-size:.95rem;font-weight:600;color:var(--fg2)}
+.row{display:flex;flex-wrap:wrap;gap:4px}
+.row::after{content:"";flex-grow:1e4}
+.ph{position:relative;height:200px;flex-grow:calc(var(--ar)*100);width:calc(var(--ar)*200px);background:var(--tile);cursor:pointer;overflow:hidden;border-radius:4px}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph .ico{position:absolute;inset:0;display:grid;place-items:center;color:var(--fg2)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px;margin-top:6px}
+.card{min-width:0;position:relative;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;cursor:pointer}
+.card:hover{border-color:var(--primary)}
+.cover{aspect-ratio:4/3;background:var(--tile);display:grid;place-items:center;color:var(--fg2);overflow:hidden}
+.cover img{width:100%;height:100%;object-fit:cover}
+.cover svg{width:44px;height:44px;color:var(--primary)}
+.cover small{display:block;text-align:center;font-weight:700;letter-spacing:.05em}
+.cap{padding:8px 12px}
+.cap b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.cap small{color:var(--fg2)}
+.folder .cover{aspect-ratio:auto;height:96px}
+.folder .cover svg{width:52px;height:52px}
+.chk{position:absolute;top:8px;left:8px;width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.35);color:#fff;display:none;align-items:center;justify-content:center}
+.chk svg{width:16px;height:16px;color:#fff}
+.card:hover .chk,.ph:hover .chk,.selecting .chk{display:flex}
+@media(hover:none){.chk{display:flex;background:rgba(0,0,0,.25)}}
+.on .chk{display:flex;background:var(--primary);border-color:var(--primary)}
+.on{outline:3px solid var(--primary);outline-offset:-3px}
+.star{position:absolute;right:8px;top:8px;color:#fff;filter:drop-shadow(0 0 3px #000a)}
+.star svg{width:18px;height:18px;color:#fff}
+.empty{text-align:center;color:var(--fg2);margin:14vh 0}
+.empty svg{width:64px;height:64px;color:var(--primary);opacity:.5}
+.note{color:var(--fg2);margin:0 0 4px;font-size:.92rem}
+
+#drop{position:fixed;inset:0;background:color-mix(in srgb,var(--primary) 16%,transparent);border:4px dashed var(--primary);z-index:50;display:flex;align-items:center;justify-content:center;font-size:1.7rem;font-weight:700;color:var(--accent);pointer-events:none}
+#prog{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#0f1b2d;color:#fff;padding:12px 18px;border-radius:10px;z-index:60;min-width:270px;font-size:.9rem}
+#prog .t{height:4px;background:#34445c;border-radius:2px;margin-top:8px;overflow:hidden}
+#prog .t i{display:block;height:100%;background:#7cb4ff;width:0;transition:width .2s}
+#toast{position:fixed;bottom:24px;right:24px;max-width:min(520px,calc(100vw - 48px));background:#0f1b2d;color:#fff;padding:12px 18px;border-radius:10px;z-index:70;font-size:.9rem}
+#lb{position:fixed;inset:0;background:rgba(6,12,22,.98);z-index:40;display:flex;flex-direction:column;color:#fff}
+#lb .top{display:flex;align-items:center;gap:2px;padding:10px 14px;flex-wrap:wrap}
+#lb .ib:hover{background:rgba(255,255,255,.15)}
+#lb .stage{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;position:relative}
+#lb .stage>img,#lb .stage>video{max-width:100%;max-height:100%;object-fit:contain}
+#lb .stage>iframe{width:min(1000px,96%);height:100%;border:0;background:#fff}
+#lb .big{text-align:center}#lb .big a{color:#9cc4ff;margin:0 8px}#lb .big svg{width:96px;height:96px;color:#7cb4ff}
+#lb .nv{position:absolute;top:50%;transform:translateY(-50%);color:#fff;padding:12px;border-radius:50%;background:rgba(255,255,255,.12)}
+#lb .nv svg{width:30px;height:30px}
+#lb .prev{left:12px}#lb .next{right:12px}
+#lb .meta{text-align:center;padding:8px;font-size:.85rem;color:#b9c6da}
+dialog{border:1px solid var(--line);border-radius:14px;padding:22px;min-width:310px;max-width:92vw;background:var(--panel);color:var(--fg)}
+dialog::backdrop{background:rgba(5,10,20,.55)}
+dialog h3{margin:0 0 12px;font-size:1.2rem}
+dialog .opt{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;border-radius:8px}
+dialog .opt:hover{background:var(--sel)}
+dialog input{width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);margin-bottom:6px}
+dialog .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+dialog .err{color:var(--danger);font-size:.88rem;margin:6px 0 0}
+@media(max-width:760px){
+ #app{grid-template-columns:minmax(0,1fr)}
+ header{grid-column:1;gap:8px;padding:0 10px}.logo{width:auto;white-space:nowrap}.logo{font-size:0}.logo svg{width:28px;height:28px}#search{min-width:0;padding:10px 14px}#menuBtn{display:block}#who{display:none}
+ aside{position:fixed;top:62px;bottom:0;left:0;width:260px;z-index:20;transform:translateX(-100%);transition:transform .2s}
+ aside.open{transform:none;box-shadow:2px 0 14px rgba(0,0,0,.3)}
+ .ph{height:120px;width:calc(var(--ar)*120px)}
+ main{padding:0 8px 90px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+</style>
+</head>
+<body>
+<div id="setup" class="center hidden"><div class="box"><h1 style="color:var(--accent)">Almost there</h1><p>Fill in <code>config.js</code> with your Firebase and GitHub details. Steps are in <code>README.md</code>.</p></div></div>
+
+
+<div id="app">
+ <header>
+  <button id="menuBtn" aria-label="Menu"></button>
+  <div class="logo"><span id="logoMark"></span>My Cloud</div>
+  <input id="search" type="search" placeholder="Search your files" autocomplete="off" aria-label="Search">
+  <div class="sp"></div>
+  <button class="ib" id="adminBtn"><span id="adminIco"></span><span id="adminTxt">Admin</span></button>
+ </header>
+ <aside id="side">
+  <button class="upload admin-only hidden" id="uploadBtn"></button>
+  <button class="nav" data-view="all"></button>
+  <button class="nav" data-view="photos"></button>
+  <button class="nav" data-view="folders"></button>
+  <button class="nav" data-view="starred"></button>
+  <button class="nav admin-only hidden" data-view="bin"></button>
+  <div class="meter"><i><b id="meterB"></b></i><span id="meterT"></span><button class="ib admin-only hidden" id="quotaBtn" style="margin:6px -12px 0">Change limit</button></div>
+ </aside>
+ <main id="main"></main>
+</div>
+<input type="file" id="file" multiple hidden>
+<div id="drop" class="hidden">Drop files to upload</div>
+<div id="prog" class="hidden"><span id="progT"></span><div class="t"><i id="progB"></i></div></div>
+<div id="toast" class="hidden" role="status"></div>
+<div id="lb" class="hidden">
+ <div class="top">
+  <button class="ib" id="lbClose" title="Close (Esc)"></button><div class="sp"></div>
+  <button class="ib admin-only hidden" id="lbStar" title="Star"></button>
+  <button class="ib admin-only hidden" id="lbMove" title="Move to folder"></button>
+  <button class="ib admin-only hidden" id="lbRename" title="Rename"></button>
+  <button class="ib" id="lbShare" title="Copy link"></button>
+  <button class="ib" id="lbDl" title="Download"></button>
+  <button class="ib admin-only hidden" id="lbTrash" title="Move to bin"></button>
+ </div>
+ <div class="stage" id="stage"></div>
+ <button class="nv prev" id="lbPrev" aria-label="Previous"></button>
+ <button class="nv next" id="lbNext" aria-label="Next"></button>
+ <div class="meta" id="lbMeta"></div>
+</div>
+<dialog id="dlg"></dialog>
+
+<script src="config.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

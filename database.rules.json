@@ -1,0 +1,10 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "cloud": {
+      ".read": true,
+      ".write": "auth != null && auth.uid === 'PASTE_ADMIN_USER_UID_HERE'"
+    }
+  }
+}
