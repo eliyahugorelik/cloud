@@ -143,3 +143,4 @@ dialog input[type=checkbox]{width:auto;padding:0}
 .who{display:flex;flex-direction:column;gap:4px;max-height:50vh;overflow:auto}.who .chkrow{padding:8px;border-radius:12px;cursor:pointer}.who .chkrow:hover{background:var(--hover)}
 .swatches{display:flex;gap:10px;flex-wrap:wrap}.swatches label{position:relative}.swatches input{position:absolute;opacity:0;width:0;height:0;padding:0;border:0}
 .swatches span{display:block;width:32px;height:32px;border-radius:50%;cursor:pointer;border:3px solid transparent;box-shadow:inset 0 0 0 2px var(--bg)}.swatches input:checked+span{border-color:var(--text)}
+#side>.hr{height:1px;background:var(--line);margin:8px 12px}

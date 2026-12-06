@@ -158,6 +158,9 @@ function buildShell() {
  <aside id="side">
   ${PAGE === 'files' ? `<button class="newbtn" id="newBtn"></button>` : ''}
   ${NAV.map(([v, i, t]) => `<button class="nav" data-view="${v}">${ic(i)}<span>${t}</span></button>`).join('')}
+  <div class="hr"></div>
+  ${ADMINPG ? '' : `<button class="nav" id="importNav">${ic('open')}<span>Import from GitHub</span></button>`}
+  <button class="nav" id="settingsNav">${ic('settings')}<span>Profile settings</span></button>
   ${ADMINPG ? '' : `<div class="meter"><div class="mrow">${ic('cloud')}<b>Storage</b></div><i><b id="meterB"></b></i><span id="meterT"></span></div>`}
  </aside>
  <main id="main"></main>
@@ -292,13 +295,15 @@ function wireHeader() {
     <a href="index.html" class="app">${ic('photo')}<span>Photos</span></a><a href="files.html" class="app">${ic('cloud')}<span>Drive</span></a>
     ${admin ? `<a href="admin.html" class="app">${ic('settings')}<span>Admin</span></a>` : ''}</div>`, () => {});
   $('#avatarBtn').onclick = () => popover($('#avatarBtn'), `<div class="acct"><div class="big" style="background:${colorOf(me)}">${esc((me.displayName || me.username)[0].toUpperCase())}</div>
-    <b>${esc(me.displayName || me.username)}</b><small>${esc(me.username)} · ${admin ? 'Administrator' : 'Member'}</small></div>
+    <b>${esc(me.displayName || me.username)}</b><small>${esc(me.username)} · ${admin ? 'Administrator' : 'Member'}</small><small>My Cloud v3</small></div>
     <button class="mi" data-p="profile">${ic('edit')}Profile settings</button>
     ${admin && !ADMINPG ? `<button class="mi" data-p="admin">${ic('settings')}Admin dashboard</button>` : ''}
     <button class="mi" data-p="pw">${ic('key')}Change password</button><button class="mi" data-p="out">${ic('logout')}Sign out</button>`, p => {
     if (p === 'admin') location.href = 'admin.html'; else if (p === 'profile') askProfile(); else if (p === 'pw') askPassword(); else logout();
   });
-  document.querySelectorAll('.nav').forEach(b => b.onclick = () => setView(b.dataset.view));
+  document.querySelectorAll('.nav[data-view]').forEach(b => b.onclick = () => setView(b.dataset.view));
+  $('#settingsNav').onclick = () => { $('#side').classList.remove('open'); askProfile(); };
+  if (!ADMINPG) $('#importNav').onclick = () => { $('#side').classList.remove('open'); askImport(); };
   $('#search').oninput = e => { q = e.target.value.trim().toLowerCase(); if (view === 'folders') view = 'all'; ashown = 150; render(); };
 }
 function setView(v) { view = v; selected.clear(); ashown = 150; $('#side').classList.remove('open'); $('#main').scrollTop = 0; render(); }
