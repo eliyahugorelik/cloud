@@ -60,7 +60,6 @@ const P = {
   uploadfile: "M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm4 18H6V4h7v5h5v11zM8 15.01l1.41 1.41L11 14.84V19h2v-4.16l1.59 1.59L16 15.01 12.01 11 8 15.01z",
   people: "M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z",
   chart: "M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z",
-  globe: "M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm6.93 6h-2.95a15.65 15.65 0 0 0-1.38-3.56A8.03 8.03 0 0 1 18.92 8zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2s.06 1.34.14 2H4.26zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56A7.987 7.987 0 0 1 5.08 16zm2.95-8H5.08a7.987 7.987 0 0 1 4.33-3.56A15.65 15.65 0 0 0 8.03 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66c-.09-.66-.16-1.32-.16-2s.07-1.35.16-2h4.68c.09.65.16 1.32.16 2s-.07 1.34-.16 2zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 0 1-4.33 3.56zM16.36 14c.08-.66.14-1.32.14-2s-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2h-3.38z",
   settings: "M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z",
   personadd: "M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z",
   home: "M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z",
@@ -109,10 +108,11 @@ let db, fbUser = null, me = null, admin = false;
 let myAll = [], items = [], folders = [], quotaGB = DEFAULT_GB, usageMap = {}, token = '';
 let view = ADMINPG ? 'overview' : 'all', q = '', loaded = false, busy = false, purging = false, subs = [], usageSent = null;
 let selected = new Set(), lbList = [], lbIdx = -1, layout = lsGet('cloudLayout') === 'list' ? 'list' : 'grid';
-let site = null, pagesState = null;
+let shares = {}, sharedItems = {}, shareSubs = {};
 let profiles = {}, allU = {}, afilter = { owner: '', kind: '' }, ashown = 150;
 const localThumb = {};
-const byId = id => items.find(f => f.id === id);
+const sharedList = () => Object.values(sharedItems).filter(f => !f.trashedAt && (f.page || 'files') === PAGE).sort((a, b) => b.takenAt - a.takenAt);
+const byId = id => items.find(f => f.id === id) || Object.values(sharedItems).find(f => f.id === id);
 const isImg = f => (f.mime || '').startsWith('image/') && !!f.thumb;
 const isVid = f => (f.mime || '').startsWith('video/');
 const fileUrl = p => CDN + p.split('/').map(encodeURIComponent).join('/');
@@ -125,12 +125,14 @@ const ip = (id, k) => `u/${fbUser.uid}/items/${id}/${k}`;
 const dbWrite = u => update(ref(db, ROOT), u);
 const people = () => Object.entries(profiles).map(([uid, p]) => ({ uid, ...p })).sort((a, b) => (a.role === 'admin' ? 0 : 1) - (b.role === 'admin' ? 0 : 1) || a.username.localeCompare(b.username));
 const nameOf = uid => profiles[uid]?.username || '(removed user)';
+const dispName = uid => profiles[uid]?.displayName || profiles[uid]?.username || '(removed user)';
+const colorOf = p => p?.color || hue(p?.username || '');
 
 /* ---------- shell ---------- */
 const NAV = {
-  files: [['all', 'home', 'My Files'], ['starred', 'star', 'Starred'], ['bin', 'trash', 'Bin']],
-  photos: [['all', 'photo', 'Photos'], ['folders', 'folder', 'Albums'], ['starred', 'star', 'Favourites'], ['bin', 'trash', 'Bin']],
-  admin: [['overview', 'chart', 'Overview'], ['users', 'people', 'Users'], ['files', 'file', 'All files'], ['website', 'globe', 'Website'], ['settings', 'settings', 'Settings']]
+  files: [['all', 'home', 'My Files'], ['starred', 'star', 'Starred'], ['shared', 'people', 'Shared with me'], ['bin', 'trash', 'Bin']],
+  photos: [['all', 'photo', 'Photos'], ['folders', 'folder', 'Albums'], ['starred', 'star', 'Favourites'], ['shared', 'people', 'Shared with me'], ['bin', 'trash', 'Bin']],
+  admin: [['overview', 'chart', 'Overview'], ['users', 'people', 'Users'], ['files', 'file', 'All files'], ['settings', 'settings', 'Settings']]
 }[PAGE];
 const BRAND = { files: ['Drive', 'cloud'], photos: ['Photos', 'photo'], admin: ['Admin', 'settings'] }[PAGE];
 function buildShell() {
@@ -146,7 +148,7 @@ function buildShell() {
 <div id="app" class="hidden">
  <header>
   <button class="icon" id="menuBtn" aria-label="Menu"></button>
-  <a class="brand" href="${PAGE === 'photos' ? 'index.html' : PAGE === 'admin' ? 'admin.html' : 'files.html'}"><span class="mark" id="logoMark"></span><span>${BRAND[0]}</span></a>
+  <a class="brand" href="${PAGE === 'photos' ? 'index.html' : PAGE === 'admin' ? 'admin.html' : 'files.html'}"><span class="mark" id="logoMark"></span><span>My Cloud</span><span class="pg">${BRAND[0]}</span></a>
   <div class="searchbox"><span id="searchIc"></span><input id="search" type="search" placeholder="${ADMINPG ? 'Search users and files' : L.search}" autocomplete="off" aria-label="Search"></div>
   <div class="sp"></div>
   ${PHOTOS ? `<button class="pill" id="uploadBtn"></button>` : ''}
@@ -170,6 +172,7 @@ function buildShell() {
   <button class="icon" id="lbPlay" title="Slideshow"></button>
   <button class="icon" id="lbStar" title="Star"></button>
   <button class="icon" id="lbMove" title="Move"></button>
+  <button class="icon" id="lbSend" title="Share with a person"></button>
   <button class="icon" id="lbShare" title="Copy link"></button>
   <button class="icon" id="lbDl" title="Download"></button>
   <button class="icon" id="lbTrash" title="Move to bin"></button>
@@ -238,6 +241,7 @@ function logout() { lsSet('cloudSession', ''); leave(); showLogin(''); }
 function leave() {
   subs.forEach(u => u()); subs = []; fbUser = null; me = null; admin = false; myAll = []; items = []; folders = []; profiles = {}; allU = {};
   usageMap = {}; token = ''; loaded = false; usageSent = null; selected.clear(); closeLb(); closePop();
+  Object.values(shareSubs).forEach(u => u()); shareSubs = {}; sharedItems = {}; shares = {};
 }
 function enter(username, p) {
   fbUser = { uid: username }; me = p; admin = p.role === 'admin';
@@ -246,7 +250,20 @@ function enter(username, p) {
   paintUser(); ADMINPG ? listenAdmin() : listen(); render();
 }
 function paintUser() {
-  const a = $('#avatarBtn'); a.textContent = me.username[0].toUpperCase(); a.style.background = hue(me.username); a.title = me.username;
+  const a = $('#avatarBtn'), n = me.displayName || me.username; a.textContent = n[0].toUpperCase(); a.style.background = colorOf(me); a.title = n;
+}
+const COLORS = ['#1a73e8', '#d93025', '#188038', '#e37400', '#9334e6', '#12b5cb', '#c5221f', '#5f6368'];
+function askProfile() {
+  const cur = colorOf(me), mine = Math.max(ownBytes(), Number(usageMap[fbUser.uid] || 0));
+  modal('Profile settings', `<p class="hint">Signed in as <b>${esc(me.username)}</b> (${admin ? 'administrator' : 'member'}). Your username can't be changed.</p>
+    <input name="d" value="${esc(me.displayName || '')}" placeholder="Display name (shown when you share)" maxlength="40">
+    <p class="hint">Avatar colour</p><div class="swatches">${COLORS.map(c => `<label><input type="radio" name="c" value="${c}" ${c === cur ? 'checked' : ''}><span style="background:${c}"></span></label>`).join('')}</div>
+    <p class="hint">You are using ${fmt(mine)}.</p><button type="button" class="btn" data-pw>Change password</button>`, 'Save', async f => {
+    const d = String(f.get('d')).trim(), c = String(f.get('c') || cur);
+    await dbWrite({ [`profiles/${fbUser.uid}/displayName`]: d || null, [`profiles/${fbUser.uid}/color`]: c });
+    me = { ...me, color: c }; if (d) me.displayName = d; else delete me.displayName; paintUser(); toast('Profile saved');
+  });
+  dlg.querySelector('[data-pw]').onclick = () => { dlg.close(); askPassword(); };
 }
 $('#loginForm').onsubmit = async e => {
   e.preventDefault(); loginMsg(''); $('#loginBtn').disabled = true;
@@ -268,22 +285,23 @@ async function resume() {
   } catch (e) { showLogin(friendly(e)); }
 }
 function wireHeader() {
-  $('#menuBtn').innerHTML = ic('menu'); $('#logoMark').innerHTML = ic(BRAND[1]); $('#loginLogo').innerHTML = ic('cloud');
+  $('#menuBtn').innerHTML = ic('menu'); $('#logoMark').innerHTML = '<img src="logo.svg" alt="">'; $('#loginLogo').innerHTML = '<img src="logo.svg" alt="">';
   $('#searchIc').innerHTML = ic('search'); $('#appsBtn').innerHTML = ic('apps');
   $('#menuBtn').onclick = () => $('#side').classList.toggle('open');
   $('#appsBtn').onclick = () => popover($('#appsBtn'), `<div class="apps">
     <a href="index.html" class="app">${ic('photo')}<span>Photos</span></a><a href="files.html" class="app">${ic('cloud')}<span>Drive</span></a>
     ${admin ? `<a href="admin.html" class="app">${ic('settings')}<span>Admin</span></a>` : ''}</div>`, () => {});
-  $('#avatarBtn').onclick = () => popover($('#avatarBtn'), `<div class="acct"><div class="big" style="background:${hue(me.username)}">${esc(me.username[0].toUpperCase())}</div>
-    <b>${esc(me.username)}</b><small>${admin ? 'Administrator' : 'Member'}</small></div>
+  $('#avatarBtn').onclick = () => popover($('#avatarBtn'), `<div class="acct"><div class="big" style="background:${colorOf(me)}">${esc((me.displayName || me.username)[0].toUpperCase())}</div>
+    <b>${esc(me.displayName || me.username)}</b><small>${esc(me.username)} · ${admin ? 'Administrator' : 'Member'}</small></div>
+    <button class="mi" data-p="profile">${ic('edit')}Profile settings</button>
     ${admin && !ADMINPG ? `<button class="mi" data-p="admin">${ic('settings')}Admin dashboard</button>` : ''}
     <button class="mi" data-p="pw">${ic('key')}Change password</button><button class="mi" data-p="out">${ic('logout')}Sign out</button>`, p => {
-    if (p === 'admin') location.href = 'admin.html'; else if (p === 'pw') askPassword(); else logout();
+    if (p === 'admin') location.href = 'admin.html'; else if (p === 'profile') askProfile(); else if (p === 'pw') askPassword(); else logout();
   });
   document.querySelectorAll('.nav').forEach(b => b.onclick = () => setView(b.dataset.view));
   $('#search').oninput = e => { q = e.target.value.trim().toLowerCase(); if (view === 'folders') view = 'all'; ashown = 150; render(); };
 }
-function setView(v) { view = v; if (ADMINPG && v === 'website' && token && !pagesState) run(checkPages); selected.clear(); ashown = 150; $('#side').classList.remove('open'); $('#main').scrollTop = 0; render(); }
+function setView(v) { view = v; selected.clear(); ashown = 150; $('#side').classList.remove('open'); $('#main').scrollTop = 0; render(); }
 
 /* ---------- data (library pages) ---------- */
 function listen() {
@@ -298,6 +316,19 @@ function listen() {
   subs.push(onValue(ref(db, `${ROOT}/settings`), s => { quotaGB = Number(s.val()?.quotaGB) > 0 ? Number(s.val().quotaGB) : DEFAULT_GB; render(); }));
   subs.push(onValue(ref(db, `${ROOT}/usage`), s => { usageMap = s.val() || {}; render(); }));
   subs.push(onValue(ref(db, `${ROOT}/secret/ghToken`), s => { token = s.val() || ''; }));
+  subs.push(onValue(ref(db, `${ROOT}/profiles`), s => { profiles = s.val() || {}; if (profiles[uid]) { me = profiles[uid]; paintUser(); } render(); }));
+  subs.push(onValue(ref(db, `${ROOT}/shares`), s => { shares = s.val() || {}; syncShares(); render(); }));
+}
+function syncShares() {                                                   // follows each item that was shared with me, live
+  const mine = shares[fbUser.uid] || {};
+  for (const [key, sh] of Object.entries(mine)) if (!shareSubs[key]) {
+    shareSubs[key] = onValue(ref(db, `${ROOT}/u/${sh.from}/items/${sh.id}`), s => {
+      const v = s.val();
+      if (v) sharedItems[key] = { id: sh.id, uid: sh.from, shared: true, shareKey: key, ...v }; else delete sharedItems[key];
+      render(); if (lbIdx >= 0) lbRefresh();
+    });
+  }
+  for (const key of Object.keys(shareSubs)) if (!mine[key]) { shareSubs[key](); delete shareSubs[key]; delete sharedItems[key]; }
 }
 function syncUsage() {                                                    // keeps the shared storage meter honest
   const b = ownBytes(); if (usageSent === b || Number(usageMap[fbUser.uid] || 0) === b) { usageSent = b; return; }
@@ -306,7 +337,7 @@ function syncUsage() {                                                    // kee
 
 /* ---------- file storage (GitHub) ---------- */
 async function gh(path, opts = {}, tk = token) {
-  const r = await fetch(API + path, { ...opts, headers: { Authorization: `Bearer ${tk}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' } });
+  const r = await fetch(API + path, { ...opts, headers: { ...(tk ? { Authorization: `Bearer ${tk}` } : {}), Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' } });
   if (!r.ok) { const e = new Error(r.status === 404 ? 'Storage repo or branch not found. Check config.js.' : r.status === 401 ? 'The storage token was not accepted. The admin needs to replace it in Settings.' : `Storage request failed (${r.status})`); e.status = r.status; throw e; }
   return r.status === 204 ? null : r.json();
 }
@@ -340,10 +371,10 @@ async function hardDelete(list) {                                          // li
   if (!list.length) return;
   needToken();
   for (let i = 0; i < list.length; i += 40) {
-    const part = list.slice(i, i + 40), paths = part.flatMap(f => [f.orig, f.thumb]).filter(Boolean);
+    const part = list.slice(i, i + 40), paths = [...new Set(part.flatMap(f => [f.orig, f.thumb]).filter(Boolean))];
     try { await commitChanges([], paths, `Remove ${part.length} file${part.length === 1 ? '' : 's'}`); }
     catch (e) { if (!(e.where === 'tree' && e.status === 422)) throw e; }   // already gone: still clear the records
-    const u = {}; part.forEach(f => u[`u/${f.uid}/items/${f.id}`] = null); await dbWrite(u);
+    const u = {}; part.forEach(f => { u[`u/${f.uid}/items/${f.id}`] = null; for (const [to, m] of Object.entries(shares)) if (m[`${f.uid}_${f.id}`]) u[`shares/${to}/${f.uid}_${f.id}`] = null; }); await dbWrite(u);
   }
 }
 async function purgeOld() {
@@ -360,6 +391,7 @@ window.imgRetry = img => {
 
 /* ---------- library views ---------- */
 function visible() {
+  if (view === 'shared') { const l = sharedList(); return q ? l.filter(f => (f.name || '').toLowerCase().includes(q)) : l; }
   let l = items.filter(f => view === 'bin' ? f.trashedAt : !f.trashedAt);
   if (view === 'starred') l = l.filter(f => f.fav);
   if (folderOf()) l = l.filter(f => f.folder === folderOf());
@@ -384,8 +416,9 @@ function render() {
   if (selecting) {
     html += `<div class="bar sel"><button class="icon" data-act="clear">${ic('close')}</button><b>${selected.size} selected</b><span class="sp"></span>`;
     if (view === 'bin') html += `<button class="ib" data-act="restore">${ic('restore')}Restore</button><button class="ib danger" data-act="purge">Delete forever</button>`;
+    else if (view === 'shared') html += `<button class="ib" data-act="download">${ic('down')}Download</button><button class="ib danger" data-act="unshare">Remove from my list</button>`;
     else {
-      html += `<button class="ib" data-act="star">${ic('star')}${L.star}</button><button class="ib" data-act="move">${ic('folder')}Move</button>`;
+      html += `<button class="ib" data-act="star">${ic('star')}${L.star}</button><button class="ib" data-act="share">${ic('share')}Share</button><button class="ib" data-act="move">${ic('folder')}Move</button>`;
       if (selected.size === 1) html += `<button class="ib" data-act="rename">${ic('edit')}Rename</button>`;
       html += `<button class="ib" data-act="download">${ic('down')}Download</button>`;
       if (fid) html += `<button class="ib" data-act="unfile">Remove from ${L.one}</button>`;
@@ -393,7 +426,7 @@ function render() {
     }
     html += `</div>`;
   } else {
-    const titles = { all: L.all, folders: L.folders, starred: L.starred, bin: L.bin };
+    const titles = { all: L.all, folders: L.folders, starred: L.starred, bin: L.bin, shared: 'Shared with me' };
     html += `<div class="bar">`;
     if (fid && !PHOTOS) html += `<nav class="crumbs"><button data-act="home">${L.all}</button>${ic('right')}<h2>${fname}</h2></nav>`;
     else if (fid) html += `<button class="icon" data-act="back">${ic('left')}</button><h2>${fname}</h2>`;
@@ -405,10 +438,11 @@ function render() {
     if (!PHOTOS && view !== 'folders') html += `<div class="seg"><button class="${layout === 'list' ? 'on' : ''}" data-act="lay-list" title="List view">${ic('list')}</button><button class="${layout === 'grid' ? 'on' : ''}" data-act="lay-grid" title="Grid view">${ic('grid')}</button></div>`;
     html += `</div>`;
   }
+  if (view === 'shared') html += `<p class="note">Shared with you by other people. You can view and download these.</p>`;
   if (view === 'bin') html += `<p class="note">Items in the bin are deleted forever after ${TRASH_DAYS} days.</p>`;
 
   const tick = f => `<div class="chk" data-chk="${f.id}">${ic('check')}</div>`;
-  const star = f => f.fav ? `<div class="star">${ic('starOn')}</div>` : '';
+  const star = f => f.fav && !f.shared ? `<div class="star">${ic('starOn')}</div>` : '';
   const img = f => { const s = thumbSrc(f); return s ? `<img loading="lazy" src="${esc(s)}" data-src="${esc(s)}" alt="${esc(f.name)}" onerror="imgRetry(this)">` : ''; };
 
   if (view === 'folders') {                                               // Albums (photos page)
@@ -422,7 +456,7 @@ function render() {
   const showFolders = !PHOTOS && view === 'all' && !q && !fid && folders.length;
   if (showFolders) html += `<h3 class="sec">Folders</h3><div class="chips">` + folders.map(f => `<div class="fchip" data-folder="${f.id}">${ic('folder')}<span>${esc(f.name)}</span></div>`).join('') + `</div>`;
   if (!list.length) {
-    const msg = view === 'bin' ? 'The bin is empty.' : q ? 'No matches.' : view === 'starred' ? `Nothing ${PHOTOS ? 'in favourites' : 'starred'} yet.` : fid ? `This ${L.one} is empty.` : L.hint;
+    const msg = view === 'bin' ? 'The bin is empty.' : q ? 'No matches.' : view === 'shared' ? 'Nothing has been shared with you yet.' : view === 'starred' ? `Nothing ${PHOTOS ? 'in favourites' : 'starred'} yet.` : fid ? `This ${L.one} is empty.` : L.hint;
     $('#main').innerHTML = html + (showFolders && !q ? '' : '') + `<div class="empty">${ic(view === 'bin' ? 'trash' : PHOTOS ? 'photo' : 'cloud')}<p>${msg}</p></div>`; return;
   }
   if (PHOTOS) {
@@ -437,7 +471,7 @@ function render() {
     if (layout === 'list') {
       html += `<div class="list ${selecting ? 'selecting' : ''}"><div class="lrow lhead"><span></span><span>Name</span><span class="lmod">Modified</span><span class="lsize">Size</span></div>` + list.map(f => {
         const k = kindOf(f);
-        return `<div class="lrow ${selected.has(f.id) ? 'on' : ''}" data-id="${f.id}"><span class="lc" data-chk="${f.id}"><span class="box">${ic('check')}</span></span><span class="lname"><span class="kind" style="color:${k.c}">${ic(k.i)}</span><span class="t">${esc(f.name)}</span>${f.fav ? `<span class="sm">${ic('starOn')}</span>` : ''}</span><span class="lmod">${when(f.takenAt)}</span><span class="lsize">${fmt(f.size || 0)}</span></div>`;
+        return `<div class="lrow ${selected.has(f.id) ? 'on' : ''}" data-id="${f.id}"><span class="lc" data-chk="${f.id}"><span class="box">${ic('check')}</span></span><span class="lname"><span class="kind" style="color:${k.c}">${ic(k.i)}</span><span class="t">${esc(f.name)}</span>${f.fav && !f.shared ? `<span class="sm">${ic('starOn')}</span>` : ''}</span><span class="lmod">${when(f.takenAt)}</span><span class="lsize">${fmt(f.size || 0)}</span></div>`;
       }).join('') + `</div>`;
     } else {
       html += `<div class="dgrid ${selecting ? 'selecting' : ''}">` + list.map(f => {
@@ -474,6 +508,23 @@ async function download(list) {
     await sleep(300);
   }
 }
+function askShare(list) {
+  const others = people().filter(p => p.uid !== fbUser.uid);
+  if (!list.length) return;
+  if (!others.length) return toast('There is nobody else to share with yet. The admin can add people.');
+  const has = uid => list.every(f => shares[uid]?.[`${fbUser.uid}_${f.id}`]);
+  modal(`Share ${list.length === 1 ? esc(list[0].name) : list.length + ' items'}`, `<p class="hint">Choose who can see ${list.length === 1 ? 'this' : 'these'}. They can view and download, not change or delete. Untick someone to stop sharing.</p><div class="who">` +
+    others.map(p => `<label class="chkrow"><input type="checkbox" name="to" value="${p.uid}" ${has(p.uid) ? 'checked' : ''}><span class="av" style="background:${colorOf(p)}">${esc((p.displayName || p.username)[0].toUpperCase())}</span><span>${esc(p.displayName || p.username)} <small class="mute">${esc(p.username)}</small></span></label>`).join('') + `</div>`, 'Done', async f => {
+    const want = new Set(f.getAll('to')), u = {};
+    for (const p of others) for (const it of list) {
+      const k = `${fbUser.uid}_${it.id}`;
+      if (want.has(p.uid)) { if (!shares[p.uid]?.[k]) u[`shares/${p.uid}/${k}`] = { from: fbUser.uid, id: it.id, at: Date.now() }; }
+      else if (shares[p.uid]?.[k]) u[`shares/${p.uid}/${k}`] = null;
+    }
+    if (Object.keys(u).length) await dbWrite(u);
+    selected.clear(); render(); toast('Sharing updated');
+  });
+}
 const rename = f => askName('Rename', f.name, async name => { await dbWrite({ [ip(f.id, 'name')]: name }); selected.clear(); });
 const actions = {
   clear() { selected.clear(); render(); },
@@ -481,6 +532,8 @@ const actions = {
   'lay-list'() { layout = 'list'; lsSet('cloudLayout', 'list'); render(); }, 'lay-grid'() { layout = 'grid'; lsSet('cloudLayout', 'grid'); render(); },
   async star() { const all = sel().every(f => f.fav); await setSel((u, f) => u[ip(f.id, 'fav')] = all ? null : true); },
   move() { pickFolder([...selected]); },
+  share() { askShare(sel()); },
+  async unshare() { const u = {}; sel().forEach(f => u[`shares/${fbUser.uid}/${f.shareKey}`] = null); await dbWrite(u); selected.clear(); render(); toast('Removed'); },
   rename() { rename(sel()[0]); },
   async download() { await download(sel()); },
   async unfile() { await setSel((u, f) => u[ip(f.id, 'folder')] = null); },
@@ -566,6 +619,80 @@ async function uploadFiles(list) {
   }
 }
 
+/* ---------- import files that are already in the GitHub repo ---------- */
+const EXT_MIME = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', avif: 'image/avif', bmp: 'image/bmp', heic: 'image/heic', heif: 'image/heif', mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm', mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', ogg: 'audio/ogg', pdf: 'application/pdf' };
+function parseRepoPath(input) {
+  const s = input.trim(), m = s.match(/github\.com\/([^/]+)\/([^/]+)\/(?:tree|blob)\/([^/]+)\/(.+?)\/*$/i);
+  if (m) {
+    if (m[1].toLowerCase() !== String(gh_.owner).toLowerCase() || m[2].replace(/\.git$/, '').toLowerCase() !== String(gh_.repo).toLowerCase()) throw new Error(`That link is for a different repo. This app uses ${gh_.owner}/${gh_.repo}.`);
+    if (m[3] !== BRANCH) throw new Error(`That link is for the "${m[3]}" branch. This app uses "${BRANCH}".`);
+    return decodeURIComponent(m[4]);
+  }
+  if (/^https?:\/\//i.test(s)) throw new Error('Paste the link of a folder inside your repo, or just type the folder name.');
+  return s.replace(/^\/+|\/+$/g, '');
+}
+async function planImport(input, intoNew) {
+  if (busy) throw new Error('Please wait for the current upload to finish.');
+  const path = parseRepoPath(input); if (!path) throw new Error('Type the folder name or paste its link.');
+  const tree = await gh(`/git/trees/${encodeURIComponent(BRANCH)}?recursive=1`, {}, token);
+  const found = tree.tree.filter(t => t.type === 'blob' && (t.path === path || t.path.startsWith(path + '/')) && !t.path.startsWith('files/') && !t.path.split('/').some(x => x.startsWith('.')));
+  if (!found.length) throw new Error(`Nothing found at "${path}" in ${gh_.owner}/${gh_.repo}. Check the name (capitals matter).${tree.truncated ? ' The repo is very large, so GitHub only listed part of it.' : ''}`);
+  const known = new Set(myAll.map(f => f.orig)); let dupes = 0, other = 0; const todo = [];
+  for (const t of found) {
+    const mime = EXT_MIME[extOf(t.path)] || 'application/octet-stream';
+    if (known.has(t.path)) dupes++; else if (PHOTOS && !/^(image|video)\//.test(mime)) other++; else todo.push({ path: t.path, size: t.size || 0, mime });
+  }
+  if (!todo.length) throw new Error(dupes ? 'Everything in there is already added.' : 'There are no photos or videos in there. Use Drive for other files.');
+  const need = todo.reduce((a, t) => a + t.size, 0), room = quota() - used();
+  if (need > room) throw new Error(`Not enough space: those files are ${fmt(need)} and ${fmt(Math.max(0, room))} is left.`);
+  const name = path.split('/').pop();
+  if (!confirm(`Add ${todo.length} file${todo.length === 1 ? '' : 's'} (${fmt(need)}) from "${path}"?${dupes ? `\n${dupes} already added will be skipped.` : ''}${other ? `\n${other} that are not photos or videos will be skipped.` : ''}`)) return null;
+  return { todo, folderName: intoNew ? name : null };
+}
+async function runImport(plan) {
+  busy = true; let n = 0, thumbs = 0; const total = plan.todo.length;
+  const paint = () => { $('#progT').textContent = `Adding ${n} of ${total}`; $('#progB').style.width = (n / total * 100) + '%'; };
+  $('#prog').classList.remove('hidden'); paint();
+  try {
+    const folder = plan.folderName ? await makeFolder(plan.folderName) : folderOf();
+    for (let i = 0; i < total; i += 6) {
+      const batch = plan.todo.slice(i, i + 6), adds = [], rows = [];
+      await Promise.all(batch.map(async t => {
+        const id = push(ref(db, `${ROOT}/u/${fbUser.uid}/items`)).key, now = Date.now();
+        const meta = { page: PAGE, name: t.path.split('/').pop(), orig: t.path, mime: t.mime, size: t.size, takenAt: now, createdAt: now, imported: true };
+        if (folder) meta.folder = folder;
+        const media = /^(image|video)\//.test(t.mime);
+        if (media && token && t.size < (t.mime.startsWith('video/') ? 40 : 25) * 1048576) {
+          try {
+            const r = await fetch(fileUrl(t.path)); if (!r.ok) throw 0;
+            const pv = await preview(new File([await r.blob()], meta.name, { type: t.mime }));
+            if (pv) { adds.push({ path: `files/${id}/thumb.jpg`, blob: pv.blob }); meta.thumb = `files/${id}/thumb.jpg`; meta.w = pv.w; meta.h = pv.h; localThumb[id] = URL.createObjectURL(pv.blob); }
+          } catch (e) { console.error(e); }
+        }
+        if (!meta.thumb && t.mime.startsWith('image/')) meta.thumb = t.path;   // no small copy: use the original
+        rows.push([id, meta]);
+      }));
+      if (adds.length) {
+        try { await commitChanges(adds, [], `Add ${adds.length} thumbnails`); thumbs += adds.length; }
+        catch (e) { console.error(e); rows.forEach(([id, m]) => { if (m.thumb === `files/${id}/thumb.jpg`) { if (m.mime.startsWith('image/')) m.thumb = m.orig; else delete m.thumb; delete localThumb[id]; } }); }
+      }
+      const u = {}; rows.forEach(([id, m]) => u[`u/${fbUser.uid}/items/${id}`] = m); await dbWrite(u);
+      n += batch.length; paint();
+    }
+    toast(`${n} file${n === 1 ? '' : 's'} added from GitHub.`);
+  } finally { busy = false; $('#prog').classList.add('hidden'); }
+}
+function askImport() {
+  const hasFolder = !!folderOf();
+  modal('Import from GitHub', `<p class="hint">For files that are already in <b>${esc(gh_.owner)}/${esc(gh_.repo)}</b>. Type the folder name (like <code>holiday</code> or <code>trips/2026</code>) or paste its GitHub link. Nothing is uploaded again.</p>
+    <input name="p" placeholder="Folder name or GitHub link" autocapitalize="none" spellcheck="false" required>
+    ${hasFolder ? '' : `<label class="chkrow"><input type="checkbox" name="n" checked> Put them in a new ${L.one} with the folder's name</label>`}
+    <p class="hint">Deleting an imported file for good also deletes it from GitHub.</p>`, 'Import', async f => {
+    const plan = await planImport(String(f.get('p')), !hasFolder && !!f.get('n'));
+    if (plan) setTimeout(() => run(() => runImport(plan)), 0);
+  });
+}
+
 /* ---------- viewer ---------- */
 function openLb(id) { lbList = visible().map(f => f.id); lbIdx = lbList.indexOf(id); $('#lb').classList.remove('hidden'); lbRefresh(true); }
 let showT = null;
@@ -580,9 +707,12 @@ function lbRefresh(force) {
   $('#lbStar').innerHTML = ic(f.fav ? 'starOn' : 'star'); $('#lbMove').innerHTML = ic('folder');
   $('#lbShare').innerHTML = ic('share'); $('#lbDl').innerHTML = ic('down'); $('#lbTrash').innerHTML = ic(f.trashedAt ? 'restore' : 'trash'); $('#lbInfoBtn').innerHTML = ic('info');
   $('#lbTrash').title = f.trashedAt ? 'Restore' : 'Move to bin';
-  document.querySelectorAll('#lbMove,#lbStar,#lbShare').forEach(b => b.classList.toggle('hidden', !!f.trashedAt));
+  const sh = !!f.shared; $('#lbSend').innerHTML = ic('personadd');
+  document.querySelectorAll('#lbMove,#lbStar,#lbSend').forEach(b => b.classList.toggle('hidden', !!f.trashedAt || sh));
+  $('#lbShare').classList.toggle('hidden', !!f.trashedAt); $('#lbTrash').classList.toggle('hidden', sh);
+  const rec = f.shared ? [] : Object.entries(shares).filter(([, m]) => m[`${fbUser.uid}_${f.id}`]).map(([uid]) => dispName(uid));
   $('#lbName').textContent = f.name;
-  $('#lbInfo').innerHTML = `<h4>Details</h4><dl><dt>Name</dt><dd>${esc(f.name)}</dd><dt>Date</dt><dd>${new Date(f.takenAt).toLocaleString()}</dd><dt>Size</dt><dd>${fmt(f.size || 0)}</dd>${f.w ? `<dt>Dimensions</dt><dd>${f.w} × ${f.h}</dd>` : ''}<dt>Type</dt><dd>${esc(f.mime || 'unknown')}</dd><dt>Uploaded</dt><dd>${new Date(f.createdAt).toLocaleString()}</dd>${f.folder ? `<dt>${PHOTOS ? 'Album' : 'Folder'}</dt><dd>${esc(folders.find(x => x.id === f.folder)?.name || '')}</dd>` : ''}</dl>`;
+  $('#lbInfo').innerHTML = `<h4>Details</h4><dl><dt>Name</dt><dd>${esc(f.name)}</dd><dt>Date</dt><dd>${new Date(f.takenAt).toLocaleString()}</dd><dt>Size</dt><dd>${fmt(f.size || 0)}</dd>${f.w ? `<dt>Dimensions</dt><dd>${f.w} × ${f.h}</dd>` : ''}<dt>Type</dt><dd>${esc(f.mime || 'unknown')}</dd><dt>Uploaded</dt><dd>${new Date(f.createdAt).toLocaleString()}</dd>${f.shared ? `<dt>Shared by</dt><dd>${esc(dispName(f.uid))}</dd>` : ''}${rec.length ? `<dt>Shared with</dt><dd>${rec.map(esc).join(', ')}</dd>` : ''}${f.folder ? `<dt>${PHOTOS ? 'Album' : 'Folder'}</dt><dd>${esc(folders.find(x => x.id === f.folder)?.name || '')}</dd>` : ''}</dl>`;
   $('#lbPrev').style.visibility = lbIdx > 0 ? '' : 'hidden'; $('#lbNext').style.visibility = lbIdx < lbList.length - 1 ? '' : 'hidden';
   if (st.dataset.id === f.id && !force) return;
   st.dataset.id = f.id;
@@ -598,94 +728,6 @@ function lbRefresh(force) {
 const cur = () => byId(lbList[lbIdx]);
 const lbMove = d => { const n = lbIdx + d; if (n >= 0 && n < lbList.length) { lbIdx = n; lbRefresh(); } };
 
-/* ---------- website publishing (admin) ---------- */
-// Saves an uploaded website zip into the repo root (index.html etc.). The files/ folder holds
-// everybody's uploads, so it is never read, replaced or deleted here.
-const locked = p => p === 'files' || p === '.github' || p === '.git' || /^(files|\.github|\.git)\//.test(p);
-const SITE_MAX_FILES = 2000, SITE_MAX_BYTES = 250 * 1048576;
-const pagesUrl = () => gh_.repo.toLowerCase() === `${gh_.owner}.github.io`.toLowerCase() ? `https://${gh_.owner}.github.io/` : `https://${gh_.owner}.github.io/${gh_.repo}/`;
-let jszipP;
-const loadZip = () => window.JSZip ? Promise.resolve(window.JSZip) : (jszipP ||= new Promise((ok, fail) => {
-  const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
-  s.onload = () => ok(window.JSZip); s.onerror = () => { jszipP = null; fail(new Error("Couldn't load the zip reader. Check your internet connection and try again.")); };
-  document.head.appendChild(s);
-}));
-async function readSiteZip(file) {
-  if (!/\.zip$/i.test(file.name) && !/zip/.test(file.type)) throw new Error('Choose a .zip file.');
-  const JSZip = await loadZip();
-  let zip; try { zip = await JSZip.loadAsync(file); } catch { throw new Error("That doesn't look like a valid zip file."); }
-  const junk = /(^|\/)(__MACOSX|\.git|\.svn|node_modules)(\/|$)|(^|\/)(\.DS_Store|Thumbs\.db)$/i;
-  let list = [];
-  zip.forEach((rel, entry) => { if (!entry.dir) list.push({ entry, path: rel.replace(/\\/g, '/').replace(/^(\.?\/)+/, '') }); });
-  list = list.filter(x => x.path && !junk.test(x.path));
-  for (const x of list) if (x.path.split('/').some(seg => seg === '..' || seg === '')) throw new Error(`The zip has an unsafe file path: ${x.path}`);
-  const tops = new Set(list.map(x => x.path.split('/')[0]));
-  if (list.length && list.every(x => x.path.includes('/')) && tops.size === 1) list.forEach(x => { x.path = x.path.slice(x.path.indexOf('/') + 1); });   // everything sits inside one folder
-  if (!list.length) throw new Error('The zip is empty.');
-  if (list.length > SITE_MAX_FILES) throw new Error(`The zip has ${list.length} files. The limit is ${SITE_MAX_FILES}.`);
-  const bad = list.filter(x => locked(x.path));
-  if (bad.length) throw new Error(`The zip has ${bad.length} file${bad.length === 1 ? '' : 's'} in "${bad[0].path.split('/')[0]}", which is protected (files/ holds your uploaded photos and documents). Rename that folder in your website and zip it again.`);
-  if (!list.some(x => x.path === 'index.html')) throw new Error('There is no index.html at the top of the zip. Put index.html at the top level (or inside a single folder) and try again.');
-  const adds = []; let total = 0;
-  for (const x of list) {
-    const blob = await x.entry.async('blob');
-    if (blob.size > MAX) throw new Error(`"${x.path}" is ${fmt(blob.size)}. The biggest file allowed is ${fmt(MAX)}.`);
-    total += blob.size; if (total > SITE_MAX_BYTES) throw new Error(`The website is over ${fmt(SITE_MAX_BYTES)}. Make it smaller and try again.`);
-    adds.push({ path: x.path, blob });
-  }
-  if (!adds.some(a => a.path === '.nojekyll')) adds.push({ path: '.nojekyll', blob: new Blob(['\n']) });   // so folders starting with _ are served too
-  return { adds, total };
-}
-async function startPublish(file) {
-  needToken();
-  toast('Reading the zip…');
-  const { adds, total } = await readSiteZip(file);
-  const tree = await gh(`/git/trees/${encodeURIComponent(BRANCH)}?recursive=1`);
-  const have = new Set((tree.tree || []).filter(t => t.type === 'blob').map(t => t.path));
-  const next = new Set(adds.map(a => a.path)), prev = new Set(site?.files || []);
-  const replaced = adds.map(a => a.path).filter(p => have.has(p)), fresh = adds.length - replaced.length;
-  const stale = tree.truncated ? [] : [...prev].filter(p => have.has(p) && !next.has(p) && !locked(p));
-  const foreign = replaced.filter(p => !prev.has(p) && p !== '.nojekyll');
-  const li = l => l.slice(0, 12).map(p => `<li>${esc(p)}</li>`).join('') + (l.length > 12 ? `<li>…and ${l.length - 12} more</li>` : '');
-  modal('Publish this website?', `<p><b>${adds.length}</b> file${adds.length === 1 ? '' : 's'} (${fmt(total)}) from <b>${esc(file.name)}</b> will be saved to the top of <b>${esc(gh_.owner)}/${esc(gh_.repo)}</b>.</p>
-    <p class="hint">${fresh} new · ${replaced.length} replaced · ${stale.length} old site file${stale.length === 1 ? '' : 's'} removed</p>
-    ${foreign.length ? `<p class="hint"><b>These already exist in the repo and are not from a previous website, and will be overwritten:</b></p><ul class="flist">${li(foreign)}</ul>` : ''}
-    ${stale.length ? `<p class="hint">Removed (they were in your last website but not this one):</p><ul class="flist">${li(stale)}</ul>` : ''}
-    <p class="hint">Your uploaded photos and files (the <b>files/</b> folder) are not touched.</p>`, 'Publish', async () => {
-    busy = true; $('#prog').classList.remove('hidden'); $('#progT').textContent = `Publishing ${adds.length} files…`; $('#progB').style.width = '60%';
-    try {
-      await commitChanges(adds, stale, `Publish website (${adds.length} files)`);
-      await dbWrite({ site: { files: adds.map(a => a.path), count: adds.length, bytes: total, publishedAt: Date.now(), by: me?.username || '', zip: file.name } });
-    } finally { busy = false; $('#prog').classList.add('hidden'); }
-    toast(pagesState?.on ? 'Website published. It can take a minute to go live.' : 'Website saved to GitHub. Turn on hosting below to put it online.');
-  });
-}
-const ghRaw = (path, opts = {}) => fetch(API + path, { ...opts, headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' } });
-async function checkPages() {
-  needToken();
-  const r = await ghRaw('/pages');
-  if (r.ok) { const j = await r.json(); pagesState = { on: true, url: j.html_url || pagesUrl(), status: j.status || '' }; }
-  else if (r.status === 404) pagesState = { on: false };
-  else pagesState = { on: null, msg: r.status === 401 || r.status === 403 ? "This token isn't allowed to see hosting settings. Check it by hand in GitHub: your repo, Settings, Pages." : `GitHub said ${r.status}.` };
-  render();
-}
-async function enablePages() {
-  needToken();
-  const r = await ghRaw('/pages', { method: 'POST', body: JSON.stringify({ source: { branch: BRANCH, path: '/' } }) });
-  if (r.ok || r.status === 409) { toast('Hosting is on. The first build takes a minute or two.'); return checkPages(); }
-  if (r.status === 401 || r.status === 403 || r.status === 404) throw new Error("This token can't change repository settings. Turn it on by hand: GitHub, your repo, Settings, Pages, Source: Deploy from a branch, then pick main and / (root).");
-  throw new Error(`GitHub said ${r.status}.`);
-}
-async function removeSite() {
-  if (!site?.files?.length) return;
-  if (!confirm(`Remove the published website (${site.files.length} files) from GitHub? Your uploaded photos and files are not touched.`)) return;
-  needToken();
-  const tree = await gh(`/git/trees/${encodeURIComponent(BRANCH)}?recursive=1`), have = new Set((tree.tree || []).map(t => t.path));
-  const del = site.files.filter(p => (tree.truncated || have.has(p)) && !locked(p));
-  if (del.length) await commitChanges([], del, 'Remove website');
-  await dbWrite({ site: null }); toast('Website removed');
-}
-
 /* ---------- admin dashboard ---------- */
 function listenAdmin() {
   subs.push(onValue(ref(db, `${ROOT}/profiles`), s => { profiles = s.val() || {}; loaded = true; render(); }, e => toast(friendly(e))));
@@ -693,7 +735,7 @@ function listenAdmin() {
   subs.push(onValue(ref(db, `${ROOT}/settings`), s => { quotaGB = Number(s.val()?.quotaGB) > 0 ? Number(s.val().quotaGB) : DEFAULT_GB; render(); }));
   subs.push(onValue(ref(db, `${ROOT}/usage`), s => { usageMap = s.val() || {}; render(); }));
   subs.push(onValue(ref(db, `${ROOT}/secret/ghToken`), s => { token = s.val() || ''; render(); }));
-  subs.push(onValue(ref(db, `${ROOT}/site`), s => { const v = s.val(); site = v ? { ...v, files: Object.values(v.files || {}) } : null; render(); }));
+  subs.push(onValue(ref(db, `${ROOT}/shares`), s => { shares = s.val() || {}; }));
 }
 const everyFile = () => Object.entries(allU).flatMap(([uid, v]) => Object.entries(v.items || {}).map(([id, p]) => ({ id, uid, ...p })));
 const bytesOf = list => list.reduce((s, f) => s + Number(f.size || 0), 0);
@@ -744,20 +786,6 @@ function renderAdmin() {
         <span>${esc(nameOf(f.uid))}</span><span>${fmt(f.size || 0)}</span><span>${when(f.createdAt)}</span>
         <span class="tact"><a class="ib" href="${esc(fileUrl(f.orig))}" target="_blank" rel="noopener">${ic('open')}Open</a><button class="ib danger" data-act="delOne" data-key="${f.uid}/${f.id}">${ic('trash')}</button></span></div>`; }).join('') + `</div>` +
       (l.length > ashown ? `<p style="text-align:center"><button class="btn" data-act="more">Show more</button></p>` : '') + (!l.length ? `<div class="empty">${ic('file')}<p>No files match.</p></div>` : '');
-  } else if (view === 'website') {
-    const url = pagesState?.url || pagesUrl();
-    const hosting = !token ? 'Add the storage token in Settings first.' : pagesState == null ? 'Checking…' : pagesState.on ? `On${pagesState.status ? ' (' + esc(pagesState.status) + ')' : ''}.` : pagesState.on === false ? 'Not turned on yet, so the website is saved in GitHub but not online.' : esc(pagesState.msg);
-    html += `<div class="bar"><h2>Website</h2></div>
-      <div class="panel"><h3>Publish a website</h3><p class="mute">Upload a zip of a website. Its files are saved straight into <b>${esc(gh_.owner)}/${esc(gh_.repo)}</b> on GitHub with <b>index.html</b> at the top, replacing the previous version.</p>
-        <label class="dz" id="siteDz" for="siteZip">${ic('up')}<b>Choose a .zip</b><span class="mute">or drop it here</span></label><input type="file" id="siteZip" accept=".zip,application/zip" hidden>
-        <p class="hint">The zip needs an <b>index.html</b> at the top (or inside one folder). The <b>files/</b> folder holds your uploads and is never touched.</p></div>
-      <div class="panel"><h3>Current website</h3>` + (site
-        ? `<p>${ic('check')} Published ${when(site.publishedAt)}${site.by ? ' by ' + esc(site.by) : ''} · ${site.count} files · ${fmt(site.bytes || 0)}</p><p class="mute">From ${esc(site.zip || 'a zip')}</p>
-           <div class="inline"><a class="btn" href="${esc(url)}" target="_blank" rel="noopener">${ic('open')}Open website</a><button class="btn danger" data-act="removeSite">Remove website</button></div>`
-        : `<p class="mute">Nothing published yet.</p>`) + `</div>
-      <div class="panel"><h3>Hosting</h3><p>${hosting}</p><p class="mute">Website address: <a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a></p>
-        <div class="inline"><button class="btn" data-act="checkPages">Check</button>${pagesState && pagesState.on === false ? `<button class="btn primary" data-act="enablePages">Turn on hosting</button>` : ''}</div>
-        <p class="hint">Hosting is GitHub Pages: free and public. Anyone with the address can open the site. Changes can take a minute to appear.</p></div>`;
   } else {
     html += `<div class="bar"><h2>Settings</h2></div><div class="panel"><h3>File storage token</h3>
       <p class="mute">${token ? `${ic('check')} A token is saved. Everyone who signs in uses it to upload.` : 'No token saved yet. Nobody can upload until you add one.'}</p>
@@ -793,7 +821,7 @@ const adminActions = {
     const fl = everyFile().filter(f => f.uid === uid);
     modal(`Remove ${esc(p.username)}?`, `<p class="hint">Their login will stop opening anything.</p>${fl.length ? `<label class="chkrow"><input type="checkbox" name="del"> Also delete their ${fl.length} file${fl.length === 1 ? '' : 's'} (${fmt(bytesOf(fl))}) for good</label>` : ''}`, 'Remove', async f => {
       if (f.get('del')) { await hardDelete(fl); await dbWrite({ [`u/${uid}`]: null, [`usage/${uid}`]: null }); }
-      await dbWrite({ [`profiles/${uid}`]: null }); toast('User removed');
+      await dbWrite({ [`profiles/${uid}`]: null, [`shares/${uid}`]: null }); toast('User removed');
     });
   },
   async delOne(el) {
@@ -813,19 +841,16 @@ const adminActions = {
   },
   async testToken() { await gh('', {}, token); toast('The token works.'); },
   async clearToken() { if (confirm('Remove the token? Nobody can upload until a new one is added.')) { await dbWrite({ 'secret/ghToken': null }); toast('Token removed'); } },
-  async recount() { syncAllUsage(true); toast('Recounted'); },
-  async removeSite() { await removeSite(); },
-  async checkPages() { await checkPages(); },
-  async enablePages() { await enablePages(); }
+  async recount() { syncAllUsage(true); toast('Recounted'); }
 };
 
 /* ---------- events ---------- */
 function wire() {
   wireHeader();
-  if (PHOTOS) { $('#uploadBtn').innerHTML = ic('up') + 'Upload'; $('#uploadBtn').onclick = () => $('#file').click(); }
+  if (PHOTOS) { $('#uploadBtn').innerHTML = ic('up') + 'Upload'; $('#uploadBtn').onclick = () => popover($('#uploadBtn'), `<button class="mi" data-p="up">${ic('uploadfile')}Upload from this device</button><button class="mi" data-p="gh">${ic('open')}Import from GitHub</button>`, p => p === 'gh' ? askImport() : $('#file').click()); }
   if (PAGE === 'files') {
     $('#newBtn').innerHTML = ic('plus') + 'New';
-    $('#newBtn').onclick = () => popover($('#newBtn'), `<button class="mi" data-p="folder">${ic('newfolder')}New folder</button><div class="hr"></div><button class="mi" data-p="file">${ic('uploadfile')}File upload</button>`, p => p === 'folder' ? askName('New folder', '', async name => { await makeFolder(name); }) : $('#file').click(), true);
+    $('#newBtn').onclick = () => popover($('#newBtn'), `<button class="mi" data-p="folder">${ic('newfolder')}New folder</button><div class="hr"></div><button class="mi" data-p="file">${ic('uploadfile')}File upload</button><button class="mi" data-p="gh">${ic('open')}Import from GitHub</button>`, p => p === 'folder' ? askName('New folder', '', async name => { await makeFolder(name); }) : p === 'gh' ? askImport() : $('#file').click(), true);
   }
   $('#file').accept = PHOTOS ? 'image/*,video/*' : '';
   $('#file').onchange = e => { const l = [...e.target.files]; e.target.value = ''; uploadFiles(l); };
@@ -842,11 +867,12 @@ function wire() {
     const t = e.target.closest('[data-id]'); if (!t) return;
     if (selected.size) { selected.has(t.dataset.id) ? selected.delete(t.dataset.id) : selected.add(t.dataset.id); render(); } else openLb(t.dataset.id);
   };
-  $('#main').onchange = e => { if (e.target.id === 'siteZip') { const f = e.target.files[0]; e.target.value = ''; if (f) run(() => startPublish(f)); return; } if (e.target.id === 'fOwner') { afilter.owner = e.target.value; ashown = 150; render(); } if (e.target.id === 'fKind') { afilter.kind = e.target.value; ashown = 150; render(); } };
+  $('#main').onchange = e => { if (e.target.id === 'fOwner') { afilter.owner = e.target.value; ashown = 150; render(); } if (e.target.id === 'fKind') { afilter.kind = e.target.value; ashown = 150; render(); } };
   $('#lbClose').onclick = closeLb; $('#lbPrev').onclick = () => lbMove(-1); $('#lbNext').onclick = () => lbMove(1);
   $('#lbInfoBtn').onclick = () => $('#lbInfo').classList.toggle('hidden');
   $('#lbStar').onclick = () => run(() => { const f = cur(); return dbWrite({ [ip(f.id, 'fav')]: f.fav ? null : true }); });
   $('#lbMove').onclick = () => pickFolder([cur().id]);
+  $('#lbSend').onclick = () => askShare([cur()]);
   $('#lbDl').onclick = () => run(() => download([cur()]));
   $('#lbShare').onclick = () => run(async () => { const u = fileUrl(cur().orig); try { await navigator.clipboard.writeText(u); toast('Link copied'); } catch { prompt('Copy this link:', u); } });
   $('#lbTrash').onclick = () => run(() => { const f = cur(); return dbWrite({ [ip(f.id, 'trashedAt')]: f.trashedAt ? null : Date.now() }); });
@@ -860,12 +886,6 @@ function wire() {
     addEventListener('dragover', e => { e.preventDefault(); if (fbUser && e.dataTransfer?.types.includes('Files')) $('#drop').classList.remove('hidden'); });
     addEventListener('dragleave', e => { if (!e.relatedTarget) $('#drop').classList.add('hidden'); });
     addEventListener('drop', e => { e.preventDefault(); $('#drop').classList.add('hidden'); if (fbUser && e.dataTransfer.files.length) uploadFiles(e.dataTransfer.files); });
-  }
-  if (ADMINPG) {
-    const dz = e => e.target.closest?.('#siteDz');
-    $('#main').addEventListener('dragover', e => { if (dz(e)) { e.preventDefault(); dz(e).classList.add('over'); } });
-    $('#main').addEventListener('dragleave', e => dz(e)?.classList.remove('over'));
-    $('#main').addEventListener('drop', e => { if (!dz(e)) return; e.preventDefault(); dz(e).classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) run(() => startPublish(f)); });
   }
   addEventListener('beforeunload', e => { if (busy) e.preventDefault(); });
 }
