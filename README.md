@@ -13,3 +13,6 @@ The database rules must allow reads and writes on `cloud`. If the chores app alr
 
 ## Security (read this)
 Without Firebase Auth the app cannot truly lock the database. The login keeps honest people out of the screens, but anyone who knows the database address can read or write `cloud`, including the stored GitHub token and password hashes. Use a token limited to one dedicated repo, and don't store anything private here.
+
+## HEIC (iPhone) photos
+Chrome, Edge and Firefox can't show HEIC, so the site makes JPEG previews itself (a small one and a large one) when you upload or import a HEIC photo. The original HEIC is kept and downloads as is. HEIC photos added before this fix are repaired automatically the next time you open Photos while signed in (needs the storage token). The converter loads from the internet (jsdelivr), so it needs a connection.

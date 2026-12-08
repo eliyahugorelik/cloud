@@ -316,7 +316,7 @@ function listen() {
     myAll = Object.entries(v.items || {}).map(([id, p]) => ({ id, uid, ...p })).sort((a, b) => b.takenAt - a.takenAt);
     items = myAll.filter(f => (f.page || 'files') === PAGE);
     folders = Object.entries(v[CONT] || {}).map(([id, a]) => ({ id, ...a })).sort((a, b) => b.createdAt - a.createdAt);
-    loaded = true; render(); if (lbIdx >= 0) lbRefresh(); syncUsage(); purgeOld();
+    loaded = true; render(); if (lbIdx >= 0) lbRefresh(); syncUsage(); purgeOld(); repairHeic();
   }, e => { $('#main').innerHTML = `<div class="empty"><p>Couldn't load your files. ${esc(friendly(e))}</p></div>`; }));
   subs.push(onValue(ref(db, `${ROOT}/settings`), s => { quotaGB = Number(s.val()?.quotaGB) > 0 ? Number(s.val().quotaGB) : DEFAULT_GB; render(); }));
   subs.push(onValue(ref(db, `${ROOT}/usage`), s => { usageMap = s.val() || {}; render(); }));
@@ -376,11 +376,44 @@ async function hardDelete(list) {                                          // li
   if (!list.length) return;
   needToken();
   for (let i = 0; i < list.length; i += 40) {
-    const part = list.slice(i, i + 40), paths = [...new Set(part.flatMap(f => [f.orig, f.thumb]).filter(Boolean))];
+    const part = list.slice(i, i + 40), paths = [...new Set(part.flatMap(f => [f.orig, f.thumb, f.view]).filter(Boolean))];
     try { await commitChanges([], paths, `Remove ${part.length} file${part.length === 1 ? '' : 's'}`); }
     catch (e) { if (!(e.where === 'tree' && e.status === 422)) throw e; }   // already gone: still clear the records
     const u = {}; part.forEach(f => { u[`u/${f.uid}/items/${f.id}`] = null; for (const [to, m] of Object.entries(shares)) if (m[`${f.uid}_${f.id}`]) u[`shares/${to}/${f.uid}_${f.id}`] = null; }); await dbWrite(u);
   }
+}
+let repairing = false; const heicTried = new Set();
+// HEIC photos added earlier have no usable preview (the browser can't draw them). Make JPEG previews for them once, in the background.
+async function repairHeic() {
+  if (repairing || busy || !token || ADMINPG) return;
+  const bad = myAll.filter(f => !f.trashedAt && isHeic(f) && !f.view && (!f.thumb || f.thumb === f.orig) && !heicTried.has(f.id));
+  if (!bad.length) return;
+  repairing = true; let fixed = 0;
+  try {
+    toast(`Making previews for ${bad.length} HEIC photo${bad.length === 1 ? '' : 's'}…`);
+    for (let i = 0; i < bad.length; i += 4) {
+      const adds = [], u = {}, tmp = [];
+      await Promise.all(bad.slice(i, i + 4).map(async f => {
+        heicTried.add(f.id);
+        try {
+          const r = await fetch(fileUrl(f.orig)); if (!r.ok) throw new Error('fetch ' + r.status);
+          const pv = await preview(new File([await r.blob()], f.name || 'photo.heic', { type: 'image/heic' }));
+          if (!pv) return;
+          const base = `files/${f.id}/`;
+          adds.push({ path: base + 'thumb.jpg', blob: pv.blob }); if (pv.view) adds.push({ path: base + 'view.jpg', blob: pv.view });
+          tmp.push([f.id, pv]);
+          u[`u/${f.uid}/items/${f.id}/thumb`] = base + 'thumb.jpg'; if (pv.view) u[`u/${f.uid}/items/${f.id}/view`] = base + 'view.jpg';
+          u[`u/${f.uid}/items/${f.id}/w`] = pv.w; u[`u/${f.uid}/items/${f.id}/h`] = pv.h;
+          if (!/hei[cf]$/i.test(f.mime || '')) u[`u/${f.uid}/items/${f.id}/mime`] = 'image/heic';
+        } catch (e) { console.error(e); }
+      }));
+      if (!adds.length) continue;
+      await commitChanges(adds, [], `Add ${tmp.length} HEIC previews`);
+      tmp.forEach(([id, pv]) => { localThumb[id] = URL.createObjectURL(pv.blob); });
+      await dbWrite(u); fixed += tmp.length;
+    }
+    if (fixed) toast(`${fixed} HEIC photo${fixed === 1 ? '' : 's'} fixed.`);
+  } catch (e) { console.error(e); } finally { repairing = false; }
 }
 async function purgeOld() {
   if (purging || !token || ADMINPG) return;
@@ -556,8 +589,24 @@ const actions = {
 };
 
 /* ---------- upload ---------- */
+const isHeicName = n => /\.hei[cf]$/i.test(n || ''), isHeic = f => /hei[cf]$/i.test(f.type || f.mime || '') || isHeicName(f.name);
+let heicP;
+const loadHeic = () => window.heic2any ? Promise.resolve(window.heic2any) : (heicP ||= new Promise((ok, fail) => {
+  const el = document.createElement('script'); el.src = 'https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js';
+  el.onload = () => ok(window.heic2any); el.onerror = () => { heicP = null; fail(new Error("Couldn't load the HEIC converter. Check your internet connection.")); };
+  document.head.appendChild(el);
+}));
+// Chrome, Firefox and Edge can't show HEIC (iPhone) photos, so they are converted to JPEG for the small and large previews. The original is kept untouched.
+async function heicToJpeg(file) {
+  const conv = await loadHeic();
+  const out = await conv({ blob: file, toType: 'image/jpeg', quality: 0.88 });
+  return Array.isArray(out) ? out[0] : out;
+}
 async function preview(file) {
-  const src = URL.createObjectURL(file), vid = file.type.startsWith('video/');
+  const heic = isHeic(file);
+  let srcBlob = file;
+  if (heic) { try { srcBlob = await heicToJpeg(file); } catch (e) { console.error(e); srcBlob = file; } }   // Safari can still show it natively
+  const src = URL.createObjectURL(srcBlob), vid = file.type.startsWith('video/');
   try {
     const m = await new Promise((ok, fail) => {
       const el = document.createElement(vid ? 'video' : 'img');
@@ -566,24 +615,27 @@ async function preview(file) {
       else el.onload = () => { clearTimeout(t); ok(el); };
       el.src = src;
     });
-    const w = m.videoWidth || m.naturalWidth, h = m.videoHeight || m.naturalHeight, s = Math.min(1, 480 / Math.max(w, h));
-    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * s)); c.height = Math.max(1, Math.round(h * s));
-    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(m, 0, 0, c.width, c.height);
-    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.82));
-    return blob ? { blob, w, h } : null;
+    const w = m.videoWidth || m.naturalWidth, h = m.videoHeight || m.naturalHeight;
+    const draw = async (max, q) => {
+      const s = Math.min(1, max / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * s)); c.height = Math.max(1, Math.round(h * s));
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(m, 0, 0, c.width, c.height);
+      return new Promise(r => c.toBlob(r, 'image/jpeg', q));
+    };
+    const blob = await draw(480, 0.82);
+    return blob ? { blob, w, h, view: heic ? await draw(2000, 0.86) : null } : null;
   } catch { return null; } finally { URL.revokeObjectURL(src); }
 }
 // Web-page style files would run as pages on the storage site, so they are stored with a plain extension (the real name is kept).
 const storedName = n => { const e = extOf(n), safe = (n.replace(/[^\w.\-]+/g, '_').slice(-80)) || 'file'; return /^(html?|xhtml|svg|xml|js|mjs|php)$/.test(e) ? safe + '.bin' : safe; };
 async function prepare(file, folder) {
-  const mime = file.type || 'application/octet-stream';
+  const mime = file.type || EXT_MIME[extOf(file.name)] || 'application/octet-stream';
   const pv = /^(image|video)\//.test(mime) ? await preview(file) : null;
   const id = push(ref(db, `${ROOT}/u/${fbUser.uid}/items`)).key;
   const base = `files/${id}/`, nm = storedName(file.name);
   const adds = [{ path: base + nm, blob: file }];
-  const meta = { page: PAGE, name: file.name, orig: base + nm, mime, size: file.size + (pv?.blob.size || 0), takenAt: file.lastModified || Date.now(), createdAt: Date.now() };
+  const meta = { page: PAGE, name: file.name, orig: base + nm, mime, size: file.size + (pv?.blob.size || 0) + (pv?.view?.size || 0), takenAt: file.lastModified || Date.now(), createdAt: Date.now() };
   if (folder) meta.folder = folder;
-  if (pv) { adds.push({ path: base + 'thumb.jpg', blob: pv.blob }); meta.thumb = base + 'thumb.jpg'; meta.w = pv.w; meta.h = pv.h; localThumb[id] = URL.createObjectURL(pv.blob); }
+  if (pv) { adds.push({ path: base + 'thumb.jpg', blob: pv.blob }); meta.thumb = base + 'thumb.jpg'; meta.w = pv.w; meta.h = pv.h; localThumb[id] = URL.createObjectURL(pv.blob); if (pv.view) { adds.push({ path: base + 'view.jpg', blob: pv.view }); meta.view = base + 'view.jpg'; } }
   return { id, meta, adds };
 }
 async function uploadFiles(list) {
@@ -671,15 +723,15 @@ async function runImport(plan) {
           try {
             const r = await fetch(fileUrl(t.path)); if (!r.ok) throw 0;
             const pv = await preview(new File([await r.blob()], meta.name, { type: t.mime }));
-            if (pv) { adds.push({ path: `files/${id}/thumb.jpg`, blob: pv.blob }); meta.thumb = `files/${id}/thumb.jpg`; meta.w = pv.w; meta.h = pv.h; localThumb[id] = URL.createObjectURL(pv.blob); }
+            if (pv) { adds.push({ path: `files/${id}/thumb.jpg`, blob: pv.blob }); meta.thumb = `files/${id}/thumb.jpg`; meta.w = pv.w; meta.h = pv.h; localThumb[id] = URL.createObjectURL(pv.blob); if (pv.view) { adds.push({ path: `files/${id}/view.jpg`, blob: pv.view }); meta.view = `files/${id}/view.jpg`; } }
           } catch (e) { console.error(e); }
         }
         if (!meta.thumb && t.mime.startsWith('image/')) meta.thumb = t.path;   // no small copy: use the original
         rows.push([id, meta]);
       }));
       if (adds.length) {
-        try { await commitChanges(adds, [], `Add ${adds.length} thumbnails`); thumbs += adds.length; }
-        catch (e) { console.error(e); rows.forEach(([id, m]) => { if (m.thumb === `files/${id}/thumb.jpg`) { if (m.mime.startsWith('image/')) m.thumb = m.orig; else delete m.thumb; delete localThumb[id]; } }); }
+        try { await commitChanges(adds, [], `Add ${adds.length} previews`); thumbs += adds.length; }
+        catch (e) { console.error(e); rows.forEach(([id, m]) => { if (m.thumb === `files/${id}/thumb.jpg`) { if (m.mime.startsWith('image/')) m.thumb = m.orig; else delete m.thumb; delete m.view; delete localThumb[id]; } }); }
       }
       const u = {}; rows.forEach(([id, m]) => u[`u/${fbUser.uid}/items/${id}`] = m); await dbWrite(u);
       n += batch.length; paint();
@@ -722,10 +774,11 @@ function lbRefresh(force) {
   if (st.dataset.id === f.id && !force) return;
   st.dataset.id = f.id;
   const u = fileUrl(f.orig), m = f.mime || '';
-  const kind = m.startsWith('video/') ? 'video' : m.startsWith('audio/') ? 'audio' : m.startsWith('image/') && !/hei[cf]$/.test(m) ? 'img' : 'none';
+  const heic = isHeic(f), big = heic ? (f.view ? fileUrl(f.view) : '') : u;   // browsers can't show HEIC, so its JPEG copy is shown
+  const kind = m.startsWith('video/') ? 'video' : m.startsWith('audio/') ? 'audio' : (m.startsWith('image/') || heic) && (!heic || big || (f.thumb && f.thumb !== f.orig) || localThumb[f.id]) ? 'img' : 'none';
   if (kind === 'img') {
-    st.innerHTML = `<img alt="${esc(f.name)}" src="${esc(thumbSrc(f) || u)}">`;
-    const full = new Image(); full.onload = () => { if (st.dataset.id === f.id) { const el = st.querySelector('img'); if (el) el.src = u; } }; full.src = u;
+    st.innerHTML = `<img alt="${esc(f.name)}" src="${esc(thumbSrc(f) || big)}">`;
+    if (big) { const full = new Image(); full.onload = () => { if (st.dataset.id === f.id) { const el = st.querySelector('img'); if (el) el.src = big; } }; full.src = big; }
   } else if (kind === 'video') st.innerHTML = `<video src="${esc(u)}" controls autoplay playsinline></video>`;
   else if (kind === 'audio') st.innerHTML = `<audio src="${esc(u)}" controls autoplay></audio>`;
   else st.innerHTML = `<div class="big">${ic(kindOf(f).i)}<p>${esc(f.name)}</p><p><a href="${esc(u)}" target="_blank" rel="noopener">Open</a></p></div>`;
